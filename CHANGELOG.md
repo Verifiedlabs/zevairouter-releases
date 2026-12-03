@@ -1,5 +1,11 @@
 # Unreleased
 
+# v1.1.97 (2026-12-03)
+
+## Fixes
+- **Quota dashboard missing `renewDashboardSession` import (`ProviderLimits/index.js`).** Restore the `renewDashboardSession` import from `./quotaHelpers` so `/dashboard/quota` renders and handles session renewals without throwing `ReferenceError`.
+- **Deterministic hardening & bulk-import unit tests (`zevai-hardening-audit.test.js`, `bulk-import-persist-hardening.test.js`).** Flip a guaranteed non-padding base64 ciphertext byte in the AES-GCM tamper test and isolate `storageName` per test manager instance to prevent parallel test interference.
+
 # v1.1.96 (2026-12-03)
 
 ## Improvements
