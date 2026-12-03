@@ -1,5 +1,15 @@
 # Unreleased
 
+# v1.1.96 (2026-12-03)
+
+## Improvements
+- **Structured JSON logging & end-to-end `X-Request-Id` tracing (`requestContext.js`, `logger.js`, `gateway.js`).** Propagate or mint `X-Request-Id` across `/v1/*` chat requests via `AsyncLocalStorage`, expose `X-Request-Id` in response headers, support `ZEVAI_LOG_FORMAT=json` and `ZEVAI_LOG_LEVEL` with full secret redaction, and remove a duplicate `getComboModels()` DB lookup per chat request.
+- **Parallel budgeted API keys with optimistic cost reservation (`apiKeysRepo.js`, `schema.js`, `/api/keys/[id]`).** Add `budgetMaxConcurrency` (1–64, defaulting to strict `1` for backwards compatibility) and `ZEVAI_BUDGET_CONCURRENCY` / `estimatedCost` reservation pooling so multi-agent clients can share a budgeted key concurrently without false `429` lockouts while preventing parallel overspend.
+- **Provider reliability tiering (`providerTiers.js`, `candidateScore.js`, `/api/metrics`).** Classify providers into `official` (Tier 1), `oauth-cli` (Tier 2), and `experimental` (Tier 3 / web-bridge), support opt-in tier-aware adaptive candidate ranking (`preferOfficialTier`), and export `zevai_active_provider_connections_by_tier` Prometheus gauges.
+- **Data-plane fast-path & combo lookup cache (`dashboardGuard.js`, `combosRepo.js`).** Short-circuit `/v1/*` LLM endpoints at the top of `dashboardGuard.proxy()` (skipping 40+ admin/local-only prefix checks) and add a write-invalidated 2s TTL cache to `combosRepo.js`.
+- **Core type-checking expansion & UI modularization (`tsconfig.typecheck.json`, `EndpointPrimitives.js`, `quotaHelpers.js`, `providerDetailHelpers.js`).** Double `@ts-check` coverage across core routing, adaptive scoring, logging, API-key budgets, DB maintenance, and release safety; extract reusable modules from the largest dashboard pages.
+- **Bundle trimming, dead CI cleanup, and SQLite maintenance (`bundleExcludes.js`, `appUpdater.js`, `maintenance.js`).** Exclude build-only `caniuse-lite` / `baseline-browser-mapping` / `source-map-js` from `cli/app/standalone_modules`, optimize oversized provider PNG icons, replace legacy `npx zevairouter` relaunch fallback in `appUpdater.js`, delete dead `.github/workflows/npm-publish.yml`, and add 0-byte legacy DB cleanup + passive `PRAGMA optimize` / `wal_checkpoint(PASSIVE)` maintenance.
+
 # v1.1.95 (2026-12-03)
 
 ## Changes
