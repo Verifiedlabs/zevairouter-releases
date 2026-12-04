@@ -1,5 +1,15 @@
 # Unreleased
 
+# v1.1.98 (2026-12-04)
+
+## Changes
+- **Unified Command Deck dashboard redesign across all Core, Advanced, and System pages.** Redesigned `Endpoint`, `Providers`, `Playground`, `Usage` (`Overview`, `Details`, `Live Logs`), `Quota Tracker`, `Combos`, `CLI Tools`, `MITM`, `Automation`, `Token Saver`, `Terminal`, `Media Providers` (including `Web Search & Fetch` and detail/combo views), `Proxy Pools`, `Prompt Injector`, `Agent Skills`, `Console Log`, `Settings`, and `Pricing` with cohesive cool-slate dark and cool-paper light glass cards, faded-violet hierarchy, crisp `tabular-nums` telemetry, segmented filter pills with live counts, and non-muddy live/paused status indicators.
+- **Navigation Sidebar & unique icon taxonomy (`Sidebar.js`, `Header.js`).** Polished the sidebar brand header (`78px` topbar-aligned with version chip and local live indicator), left violet active bars, hairline group dividers with monospace count badges, nested `Media Providers` vertical tree rail with auto-expansion and active rail tick, and a pinned `Settings` footer; eliminated duplicate icons by assigning unique glyphs across all 26 navigation items (`Endpoint` → `hub`, `Prompt Injector` → `post_add`, `Console Log` → `receipt_long`).
+
+## Fixes
+- **Next.js 16 webpack dev instrumentation guard (`src/instrumentation.js`).** Guard Node-only bootstrap import inside `if (process.env.NEXT_RUNTIME === "nodejs")` so Edge webpack dev compilation tree-shakes server-only `better-sqlite3` bindings cleanly.
+- **Dashboard polish & header labels (`Header.js`, `ProviderLimits`, `OverviewCards`, `BasicChatPageClient`).** Fixed lowercase `web` header title on `/dashboard/media-providers/web` (`Web Search & Fetch`), deduplicated Quota Tracker error messaging and unified toolbar heights, eliminated Usage KPI truncation and zero-traffic placeholder sparklines, and added unit regression tests for Playground, Usage, and Quota Tracker polish.
+
 # v1.1.97 (2026-12-03)
 
 ## Fixes
