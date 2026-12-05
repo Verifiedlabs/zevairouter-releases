@@ -1,5 +1,15 @@
 # Unreleased
 
+# v1.1.100 (2026-12-05)
+
+## Changes
+- **Calmer dashboard chrome (`DashboardPatterns.js`, `Header.js`, Endpoint, Usage, Combos, Automation, Token Saver, Providers, and other dashboard pages).** Replace the duplicated Command Deck hero titles under the global header with a compact `PageDeckBar` action strip, render KPI values in neutral text with color reserved for status, drop redundant badges (Usage KPI share pills, API Keys active/paused/token pills), neutralize green-tinted "connected" card surfaces, strip glow shadows from status dots, and swap the header flag emoji for a language icon.
+- **Violet landing page & routing demo (`src/app/landing/*`, `FlowAnimation.js`).** Rebrand the landing page from orange to the dashboard violet palette with the shared `BrandMark`, remove drifting blobs, ping, and pulse effects, and replace the glowing hub diagram with a request-panel routing demo (tool → ZevaiRouter → provider, including a 429 fallback scene).
+- **Calm Routing Topology energy states (`ProviderTopology.js`, `globals.css`).** Recolor active beams, router core, and badge to violet, slow pulses to 2.4s, and drop neon text-shadows, icon wobble, and drop-shadow glows.
+
+## Fixes
+- **Landing routing diagram on mobile (`FlowAnimation.js`).** The previous mobile fallback was nested inside a `hidden md:flex` wrapper and never rendered; the diagram now has a stacked compact layout below `lg`.
+
 # v1.1.99 (2026-12-05)
 
 ## Changes
