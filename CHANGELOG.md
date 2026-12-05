@@ -1,5 +1,15 @@
 # Unreleased
 
+# v1.1.99 (2026-12-05)
+
+## Changes
+- **Automatic `llama.cpp` `/props` effort/capability discovery & Qwen4 `xhigh` support (`compatibleDiscovery.js`, `thinkingLevels.js`, `capabilities.js`, `/api/v1/models`, `/api/providers/[id]/models`).** Detect `llama.cpp` `llama-server` OpenAI-compatible catalogs (`owned_by: "llamacpp"` / GGUF `meta.n_ctx`), probe `/props` to parse Jinja `chat_template` reasoning effort levels, live `n_ctx`, and multimodal flags (`vision`, `video`, `audio`), persist discovered efforts and cache live capability metadata across `/v1/models`, CLI tool config (`modelReasoning.js`), and the provider detail dashboard, and add built-in `*qwen4*` defaults (`["none", "low", "high", "xhigh"]`, 1M context window, vision & video input).
+- **`muse-web` OpenAI tool-calling bridge & warm-tab performance (`muse-web.js`, `dom.js`, `prompt.js`, `tools.js`, `session.js`).** Enable `muse-chat` and `muse-spark` with an OpenAI-compatible tool-calling bridge, reuse warm browser thread tabs, cache session renewal for 10 minutes, and fast-settle completed `tool_call` blocks.
+
+## Fixes
+- **CodeBuddy CN DeepSeek V4 vision & image preservation (`oauthIde.js`, `capabilities.js`).** Enable `vision: true` on `codebuddy-cn` `deepseek-v4.1-flash` and stop stripping image attachments for `deepseek-v4-pro` and `deepseek-v4.1-flash`.
+- **`muse-web` cookie rotation & DOM `tool_call` parsing (`muse-web.js`, `session.js`, `webIdentity.js`, `dom.js`, `tools.js`).** Persist rotated `muse.ai` session cookies across login, connection testing, and runtime, wait through Stop/multi-bubble pauses so `tool_call` blocks finish streaming, and parse `tool_call` labels preceding bare markdown fences from live DOM.
+
 # v1.1.98 (2026-12-04)
 
 ## Changes
