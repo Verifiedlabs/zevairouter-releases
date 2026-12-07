@@ -1,5 +1,10 @@
 # Unreleased
 
+# v1.1.101 (2026-12-07)
+
+## Fixes
+- **Devin CLI (`devin-cli`) ACP v1 `initialize` handshake and error diagnostics (`open-sse/executors/devin-cli.js`).** Send numeric `protocolVersion: 1` instead of legacy `"0.3"` so Devin CLI `3000.15+` no longer rejects `initialize` with `-32602: Invalid params`, and include JSON-RPC `error.data` details when surfacing ACP errors.
+
 # v1.1.100 (2026-12-05)
 
 ## Changes
