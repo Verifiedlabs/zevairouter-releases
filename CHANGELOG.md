@@ -1,5 +1,10 @@
 # Unreleased
 
+# v1.1.103 (2026-12-09)
+
+## Fixes
+- **Muse Ember `max` reasoning effort preservation (`capabilities.js`, `thinkingLevels.js`).** Mark Meta API Muse Ember seats as OpenAI reasoning models and advertise the upstream-verified `none|minimal|low|medium|high|xhigh|max` enum so `reasoning_effort: "max"` is no longer conservatively clamped to `xhigh` in request logs or upstream payloads.
+
 # v1.1.102 (2026-12-09)
 
 ## Fixes
