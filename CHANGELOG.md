@@ -1,5 +1,10 @@
 # Unreleased
 
+# v1.1.102 (2026-12-09)
+
+## Fixes
+- **Free WARP auto-remint recovery for OpenCode free routing (`bunFetch.js`, `freeWarpPool.js`).** Replace self-matching `pkill -f` cleanup with exact wireproxy process matching, recover stale mint locks, add mint diagnostics, preserve nested worker escaping, verify restarted WARP egress with fallback endpoints, and add regression coverage so burned slots remint instead of staying dirty.
+
 # v1.1.101 (2026-12-07)
 
 ## Fixes
