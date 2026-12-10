@@ -1,5 +1,10 @@
 # Unreleased
 
+# v1.1.104 (2026-12-10)
+
+## Fixes
+- **STT provider detail page crash and `selfhosted-stt` model lookup (`SttExampleCard.js`, `catalog.js`).** Declare `responseFormat` state before computing `activeResponseFormat` so opening any Speech To Text provider page no longer throws `ReferenceError: Cannot access ... before initialization`, match STT models via `modelMatchesMediaKind`, and register `selfhosted-stt` models in `PROVIDER_MODELS`.
+
 # v1.1.103 (2026-12-09)
 
 ## Fixes
