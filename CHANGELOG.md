@@ -1,5 +1,10 @@
 # Unreleased
 
+# v1.1.105 (2026-12-12)
+
+## Changes
+- **Custom provider vision/modality auto-detection from live `/v1/models` metadata (`compatibleDiscovery.js`, `thinkingLevels.js`, `prepareRequest.js`, `capabilities.js`).** Persist discovered modality/limit metadata to the on-disk compatible cache so it survives router restarts, parse boolean vision flags (`vision`, `capabilities.vision`) and OpenRouter-style `text+image->text` modality strings in addition to modality arrays, honor discovered metadata in the chat modality-strip path so server-declared image input is no longer replaced with `[image omitted]` placeholders on custom `openai-compatible-*`/`anthropic-compatible-*` providers (e.g. reseller-suffixed ids such as `deepseek-v4.1-flash-1M`), and cover `deepseek-v4.1-flash` reseller suffix variants (`-1M`, `-1017`, `-free`) with vision-capable glob patterns ahead of the text-only `deepseek-v4` family fallback.
+
 # v1.1.104 (2026-12-10)
 
 ## Fixes
