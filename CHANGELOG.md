@@ -1,5 +1,10 @@
 # Unreleased
 
+# v1.1.106 (2026-12-14)
+
+## Fixes
+- **Consistent `noAuth` custom/aliased model discovery (`v1/models`, `v1/models/info`, OpenCode Live Probe, provider dashboard).** Merge `customModels` and `modelAliases` (respecting `disabledModels`) with full capabilities and token limits for `noAuth` providers such as OpenCode Free (`oc`) in `GET /v1/models`, `GET /v1/models/{provider}/{model}`, and `GET /v1/models/info`, avoid bare-entry deduplication stripping metadata when no credentialed connections exist, count `customModels` in OpenCode Live Probe `isConfigured`, and delete matching aliases when removing a custom model in the dashboard.
+
 # v1.1.105 (2026-12-12)
 
 ## Changes
