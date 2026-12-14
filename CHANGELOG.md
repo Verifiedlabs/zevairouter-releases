@@ -1,5 +1,10 @@
 # Unreleased
 
+# v1.1.107 (2026-12-14)
+
+## Fixes
+- **OpenCode & universal reasoning effort auto-detection and `max` effort advertisement (`thinkingLevels.js`, `compatibleDiscovery.js`, `capabilities.js`, `opencodeCatalog.js`, `v1/models/route.js`, `executors/base.js`).** Parse OpenCode `/zen/v1/models` reasoning efforts, default effort, context/output limits, and MIME modalities via fail-open live catalog ingestion, expose `supported_reasoning_levels` and `default_reasoning_level` for connected and `noAuth` providers in `GET /v1/models`, open provider-scoped metadata/effort lookups while keeping `conn:`/`host:` lookups scoped to `openai-compatible-*`/`anthropic-compatible-*`, add offline `*muse-ember*` and `*subq-savant*` rules supporting up to `max` effort, and enable HTTP 400 effort auto-learning and retry in `BaseExecutor` for `opencode`, `opencode-zen`, `opencode-go`, `muse`, and `openrouter`.
+
 # v1.1.106 (2026-12-14)
 
 ## Fixes
