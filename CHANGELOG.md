@@ -1,5 +1,20 @@
 # Unreleased
 
+# v1.1.108 (2026-12-22)
+
+## Features
+- **Browser profiles can be deleted from the "Login via Browser" dialog (`WebLoginButton.js`, `web-login/route.js`, `webLogin.js`).** Deleting an account only removed its connection, so the Chrome profile and its Google session stayed on disk with no way to remove them from the dashboard. The confirmation lists the accounts of every provider that log in with that profile, and a profile that is open in a login window cannot be deleted.
+
+## Fixes
+- **API key budgets no longer reset or leak (`apiKeysRepo.js`, `usageRepo.js`, `apiKeyUsage.js`, `streamingHandler.js`, `stream.js`, `usageTracking.js`, `unpricedModel.js`).** Budgets read a new `apiKeySpend` ledger keyed by the key's id, so rotating a key, pruning `usageHistory`, or restoring a backup keeps what was spent. Streams the client stops, and streams that fail after producing output, are recorded with the tokens they used (`aborted` / `error`), estimated when the provider had not reported them yet. Non-streaming answers from providers that report no usage are estimated too instead of being skipped. Models without a price count toward budgets at an estimated rate (`ZEVAI_BUDGET_UNPRICED_RATES`, default `1.5,7.5` USD per 1M tokens) while usage reports keep showing no cost; `free` models and providers without credentials are not charged. A custom price without an output rate no longer makes the whole request cost nothing.
+- **Client API keys are no longer stored in usage tables.** `usageHistory` and `usageDaily` hold the key's id, or a one-way hash for unknown keys. Migration 003 rewrites existing rows and carries recorded spend into the ledger. Backups made before this version still contain the old rows.
+- **Token estimates ignore inline base64 media** instead of counting it as text.
+- **The response cache no longer serves outdated answers (`responseCache.js`, `gateway.js`, `settings/route.js`).** The key read `cavemanMode`, a setting that does not exist, and left out the Caveman and Ponytail levels, Headroom, PXPIPE, thinking, provider overrides, and the capacity adapter. The key and the cache clearing on save now share one list of settings. The key also covers the endpoint, so a `/v1/messages` client never gets a Chat Completions answer, and the internal account pin and context test headers.
+- **A combo whose providers have no usable account returns 503 instead of 404 (`combo.js`)**, so clients retry instead of treating the combo as missing.
+- **Links and install commands lead somewhere again.** Issue links, the landing page, and the docs pointed at the private source repository, and some install commands used the npm package, which is now an empty placeholder. They use the public `zevairouter-releases` repository and its tarball.
+- **Installers and updates verify the release before installing it (`install.sh`, `install.ps1`, `verifiedRelease.js`, `safeGlobalInstall.js`, `updater.js`).** The tarball must match the SHA-256 published with that release, and npm only gets the checked local file. A mismatch or a missing checksum stops the update before anything changes. The dashboard updater no longer falls back to an unchecked `npm i -g <url>`, and a failed check no longer suggests one. Updates started from v1.1.107 or older still use the old updater, so the check applies from the update after that.
+- **The Windows installer gets npm dependencies from the npm registry again (`install.ps1`).** It passed the GitHub releases page as the registry, so every dependency was a 404.
+
 # v1.1.107 (2026-12-14)
 
 ## Fixes

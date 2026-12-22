@@ -39,12 +39,7 @@ INSTALL_NODE="${ZEVAI_INSTALL_NODE:-auto}"
 RESTART_MODE="${ZEVAI_RESTART_MODE:-auto}"
 MIN_NODE_MAJOR=22
 MIN_NODE_MINOR=5
-GH_REPO="Verifiedlabs/zevairouter-releases"
-if [ "$VERSION" = "latest" ]; then
-  PKG="https://github.com/${GH_REPO}/releases/latest/download/zevairouter-latest.tgz"
-else
-  PKG="https://github.com/${GH_REPO}/releases/download/v${VERSION#v}/zevairouter-${VERSION#v}.tgz"
-fi
+RELEASES_URL="https://github.com/Verifiedlabs/zevairouter-releases/releases"
 RAW_BASE="https://raw.githubusercontent.com/Verifiedlabs/zevairouter-releases/main"
 SERVICE_ENV_DIR="/etc/zevairouter"
 SERVICE_ENV_FILE="${SERVICE_ENV_DIR}/zevairouter.env"
@@ -52,6 +47,9 @@ UNIT="/etc/systemd/system/zevairouter.service"
 
 NODE_SETUP_TMP=""
 NODE_DOWNLOAD_TMP=""
+RELEASE_TMP=""
+RELEASE_FILE=""
+RELEASE_VERSION=""
 UNIT_TMP=""
 SERVICE_ENV_TMP=""
 INSTALL_ROLLBACK_DIR=""
@@ -62,6 +60,7 @@ INSTALL_ROLLBACK_MODE=none
 cleanup() {
   [ -z "$NODE_SETUP_TMP" ] || rm -f -- "$NODE_SETUP_TMP"
   [ -z "$NODE_DOWNLOAD_TMP" ] || rm -rf -- "$NODE_DOWNLOAD_TMP"
+  [ -z "$RELEASE_TMP" ] || rm -rf -- "$RELEASE_TMP"
   [ -z "$UNIT_TMP" ] || rm -f -- "$UNIT_TMP"
   [ -z "$SERVICE_ENV_TMP" ] || rm -f -- "$SERVICE_ENV_TMP"
   if [ -n "$INSTALL_ROLLBACK_DIR" ] && [ "$INSTALL_ROLLBACK_ARMED" -eq 0 ]; then
@@ -490,12 +489,48 @@ persist_local_bin_path() {
   fi
 }
 
+# Fetches the release and the SHA-256 published with it. Runs before anything on
+# this machine changes, so a bad or partial download leaves it as it was.
+download_release() {
+  local name latest expected actual
+  log "Download ZevaiRouter"
+  RELEASE_VERSION="${VERSION#v}"
+  if [ "$VERSION" = latest ]; then
+    latest="$(curl --proto '=https' --tlsv1.2 --retry 3 --retry-delay 1 -fsS \
+      -o /dev/null -w '%{redirect_url}' "${RELEASES_URL}/latest")" \
+      || fail "Could not look up the latest ZevaiRouter release"
+    RELEASE_VERSION="${latest#"${RELEASES_URL}/tag/v"}"
+  fi
+  [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]] \
+    || fail "Not a ZevaiRouter release version: ${RELEASE_VERSION:-empty}"
+
+  RELEASE_TMP="$(mktemp -d "${TMPDIR:-/tmp}/zevai-release.XXXXXX")"
+  RELEASE_TMP="$(cd "$RELEASE_TMP" && pwd -P)"
+  name="zevairouter-${RELEASE_VERSION}.tgz"
+  RELEASE_FILE="${RELEASE_TMP}/${name}"
+  curl --proto '=https' --tlsv1.2 --retry 3 --retry-delay 1 -fSL \
+    "${RELEASES_URL}/download/v${RELEASE_VERSION}/${name}" -o "$RELEASE_FILE" \
+    || fail "Could not download ZevaiRouter $RELEASE_VERSION"
+  curl --proto '=https' --tlsv1.2 --retry 3 --retry-delay 1 -fsSL \
+    "${RELEASES_URL}/download/v${RELEASE_VERSION}/${name}.sha256" -o "${RELEASE_FILE}.sha256" \
+    || fail "Could not download the checksum of ZevaiRouter $RELEASE_VERSION; nothing was installed"
+
+  expected="$(awk -v file="$name" '$2 == file || $2 == "*" file { print $1; exit }' "${RELEASE_FILE}.sha256")"
+  [[ "$expected" =~ ^[0-9a-f]{64}$ ]] \
+    || fail "ZevaiRouter $RELEASE_VERSION has no valid checksum; nothing was installed"
+  actual="$(sha256_file "$RELEASE_FILE")" \
+    || fail "sha256sum or shasum is required to verify ZevaiRouter"
+  [ "$actual" = "$expected" ] \
+    || fail "The download does not match the published SHA-256 of ZevaiRouter $RELEASE_VERSION; nothing was installed"
+  ok "SHA-256 verified for zevairouter $RELEASE_VERSION"
+}
+
 run_direct_npm_install() {
   if [ "$NPM_EXPLICIT_PREFIX" -eq 1 ]; then
-    ZEVAI_MINIMAL_POSTINSTALL=1 "$NPM_BIN" install -g "$PKG" \
+    ZEVAI_MINIMAL_POSTINSTALL=1 "$NPM_BIN" install -g "$RELEASE_FILE" \
       --prefer-online --no-audit --no-fund --prefix "$GLOBAL_PREFIX"
   else
-    ZEVAI_MINIMAL_POSTINSTALL=1 "$NPM_BIN" install -g "$PKG" \
+    ZEVAI_MINIMAL_POSTINSTALL=1 "$NPM_BIN" install -g "$RELEASE_FILE" \
       --prefer-online --no-audit --no-fund
   fi
 }
@@ -557,13 +592,19 @@ snapshot_existing_install() {
 }
 
 install_package() {
-  local safe_installer="${GLOBAL_ROOT}/zevairouter/cli/hooks/safeGlobalInstall.js"
+  local safe_installer
+  download_release
+  # The npm recovery steps come from the release just verified. The installed
+  # copy may be older and would download again without checking.
+  safe_installer="${RELEASE_TMP}/package/cli/hooks/safeGlobalInstall.js"
   snapshot_existing_install
-  log "Install $PKG into $GLOBAL_PREFIX"
-  if [ "$INSTALL_ROLLBACK_ARMED" -eq 1 ] && [ -f "$safe_installer" ] \
-      && grep -Fq "GITHUB_REPO = \"${GH_REPO}\"" "$safe_installer"; then
+  log "Install zevairouter $RELEASE_VERSION into $GLOBAL_PREFIX"
+  if [ "$INSTALL_ROLLBACK_ARMED" -eq 1 ] \
+      && tar -xzf "$RELEASE_FILE" -C "$RELEASE_TMP" package/cli/hooks 2>/dev/null \
+      && grep -Fq -- '--artifact' "$safe_installer"; then
     if ! npm_config_prefix="$GLOBAL_PREFIX" ZEVAI_MINIMAL_POSTINSTALL=1 \
-        "$NODE_BIN" "$safe_installer" --version "$VERSION" --external-rollback; then
+        "$NODE_BIN" "$safe_installer" --version "$RELEASE_VERSION" \
+        --artifact "$RELEASE_FILE" --external-rollback; then
       fail "safe npm update failed; the previous package will be restored"
     fi
   elif ! run_direct_npm_install; then
@@ -577,9 +618,8 @@ install_package() {
   INSTALLED_VERSION="$("$NODE_BIN" "$ZEVAI_CLI" --version 2>/dev/null || true)"
   [[ "$INSTALLED_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]] \
     || fail "Installed ZevaiRouter did not report a valid version"
-  if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && [ "$INSTALLED_VERSION" != "$VERSION" ]; then
-    fail "Requested zevairouter $VERSION but npm installed $INSTALLED_VERSION"
-  fi
+  [ "$INSTALLED_VERSION" = "$RELEASE_VERSION" ] \
+    || fail "Requested zevairouter $RELEASE_VERSION but npm installed $INSTALLED_VERSION"
   ok "zevairouter $INSTALLED_VERSION ($ZEVAI_CLI)"
 }
 
@@ -1151,7 +1191,7 @@ start_macos_tray() {
 }
 
 log "ZevaiRouter install ($OS_LABEL)"
-printf '  user=%s package=%s host=%s port=%s\n' "$(id -un)" "$PKG" "$BIND_HOST" "$PORT"
+printf '  user=%s version=%s host=%s port=%s\n' "$(id -un)" "$VERSION" "$BIND_HOST" "$PORT"
 
 ensure_base_tools
 ensure_node

@@ -46,7 +46,9 @@ function Get-PersistedWindowsPort {
 $MinimumNodeVersion = [Version]"22.5.0"
 $Version = if ($env:ZEVAI_VERSION) { $env:ZEVAI_VERSION.Trim() } else { "latest" }
 $GitHubRepo = "Verifiedlabs/zevairouter-releases"
-$Registry = "https://github.com/$GitHubRepo/releases"
+$ReleasesUrl = "https://github.com/$GitHubRepo/releases"
+# Only for npm dependencies. The package itself comes from the GitHub release.
+$NpmRegistry = "https://registry.npmjs.org"
 $SkipRestart = $env:ZEVAI_SKIP_RESTART -eq "1"
 $PersistedPort = if ($env:PORT) { $null } else { Get-PersistedWindowsPort }
 $PortText = if ($env:PORT) { $env:PORT.Trim() } elseif ($PersistedPort) { "$PersistedPort" } else { "1997" }
@@ -63,9 +65,9 @@ function Get-ReleasePackageSpec {
   param([string]$TargetVersion)
   $clean = "$TargetVersion".Trim() -replace '^v(?=\d)', ''
   if (-not $clean -or $clean -eq "latest") {
-    return "https://github.com/$GitHubRepo/releases/latest/download/zevairouter-latest.tgz"
+    return "$ReleasesUrl/latest/download/zevairouter-latest.tgz"
   }
-  return "https://github.com/$GitHubRepo/releases/download/v$clean/zevairouter-$clean.tgz"
+  return "$ReleasesUrl/download/v$clean/zevairouter-$clean.tgz"
 }
 
 $PackageSpec = Get-ReleasePackageSpec -TargetVersion $Version
@@ -75,7 +77,7 @@ $StageDir = Join-Path ([IO.Path]::GetTempPath()) ("zevairouter-install-" + [Guid
 Write-Host ""
 Write-Host "=== ZevaiRouter install (Windows) ===" -ForegroundColor Cyan
 Write-Host "  package:  $PackageSpec"
-Write-Host "  registry: $Registry"
+Write-Host "  registry: $NpmRegistry"
 Write-Host "  bind:     127.0.0.1:$Port"
 
 function Get-ApplicationPath {
@@ -265,6 +267,35 @@ function Save-NpmPackage {
   }
 }
 
+function Assert-ReleaseChecksum {
+  param(
+    [string]$Archive,
+    [string]$TargetVersion
+  )
+
+  $name = "zevairouter-$TargetVersion.tgz"
+  $checksumFile = "$Archive.sha256"
+  $protocol = [Net.ServicePointManager]::SecurityProtocol
+  try {
+    [Net.ServicePointManager]::SecurityProtocol = $protocol -bor [Net.SecurityProtocolType]::Tls12
+    Invoke-WebRequest -UseBasicParsing -Uri "$ReleasesUrl/download/v$TargetVersion/$name.sha256" -OutFile $checksumFile -TimeoutSec 60
+  } catch {
+    throw "Could not download the checksum of zevairouter@$TargetVersion. Nothing was installed. $($_.Exception.Message)"
+  } finally {
+    [Net.ServicePointManager]::SecurityProtocol = $protocol
+  }
+
+  $published = [regex]::Match([IO.File]::ReadAllText($checksumFile), '(?m)^([0-9a-f]{64})\s+\*?' + [regex]::Escape($name) + '\s*$')
+  if (-not $published.Success) {
+    throw "zevairouter@$TargetVersion has no valid checksum. Nothing was installed."
+  }
+  $actual = (Get-FileHash -LiteralPath $Archive -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($actual -ne $published.Groups[1].Value) {
+    throw "The download does not match the published SHA-256 of zevairouter@$TargetVersion. Nothing was installed."
+  }
+  Write-Host "  SHA-256 verified for zevairouter@$TargetVersion."
+}
+
 function Install-PackedPackage {
   param(
     [string]$NpmPath,
@@ -279,7 +310,7 @@ function Install-PackedPackage {
     # Keep the one-command install bounded. Automation downloads its browser
     # binary on first use; the core runtime is verified explicitly below.
     $env:ZEVAI_MINIMAL_POSTINSTALL = "1"
-    & $NpmPath install --global $Archive --prefer-offline --registry $Registry
+    & $NpmPath install --global $Archive --prefer-offline --registry $NpmRegistry
     if ($LASTEXITCODE -ne 0) {
       throw "npm global install failed with exit code $LASTEXITCODE."
     }
@@ -979,8 +1010,9 @@ try {
   Write-Host "=== Downloading before install ===" -ForegroundColor Cyan
   $TargetPackage = Save-NpmPackage -NpmPath $NpmPath -Spec $PackageSpec -Destination (Join-Path $StageDir "target")
   if ($Version -ne "latest" -and $TargetPackage.Version -ne $Version) {
-    throw "Registry resolved zevairouter@$($TargetPackage.Version), expected $Version."
+    throw "The release contains zevairouter@$($TargetPackage.Version), expected $Version."
   }
+  Assert-ReleaseChecksum -Archive $TargetPackage.Archive -TargetVersion $TargetPackage.Version
   Write-Host "  target zevairouter@$($TargetPackage.Version) staged."
 
   if ($HadWorkingInstall) {
