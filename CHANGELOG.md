@@ -1,5 +1,13 @@
 # Unreleased
 
+# v1.1.113 (2026-12-25)
+
+## Features
+- **OpenCode Free moves to another exit IP when one is silent or out of quota (`bunFetch.js`, `executors/opencode.js`, `credentials.js`).** An exit that sends no event within 30 seconds is left for the next one, instead of holding the request until the 180-second timeout. The last exit has no such limit, so a slow model can still answer. With proxy rotation on, a spent quota (429) now leads to up to three other healthy pools before the direct IP, and pools that ran out in the last 10 minutes are tried last. `OPENCODE_SILENT_HOP_TIMEOUT_MS` changes the 30 seconds. The log names the exits that were left, without proxy credentials.
+
+## Fixes
+- **OpenCode Free no longer uses the direct IP when a strict proxy pool is unusable (`executors/opencode.js`).** With the selected strict pool switched off or saved without an address, requests went out over the router's own IP. They now fail with a clear error, as they already did for other providers.
+
 # v1.1.112 (2026-12-25)
 
 ## Fixes
