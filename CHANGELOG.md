@@ -1,5 +1,10 @@
 # Unreleased
 
+# v1.1.114 (2026-12-25)
+
+## Changes
+- **OpenCode Free gets long sessions whole, up to 1.1 MB (`executors/opencode.js`).** The router trimmed old tool outputs above 185 KB because upstream refused larger requests, so agents with long sessions lost earlier work. Upstream now accepts about 1.25 MB of code and docs (285k tokens). When it still refuses a request for its size, as with dense content such as hex, the router retries once with old tool outputs trimmed to 185 KB and says so in the log.
+
 # v1.1.113 (2026-12-25)
 
 ## Features
