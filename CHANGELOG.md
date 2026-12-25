@@ -1,5 +1,11 @@
 # Unreleased
 
+# v1.1.112 (2026-12-25)
+
+## Fixes
+- **OpenCode Free keeps working when OpenCode raises its minimum CLI version (`opencodeCliVersion.js`, `executors/opencode.js`, `systemoneCore.js`).** The router always presented itself as CLI 2.0.26, so once upstream stopped accepting that version, every `oc/*` model would have failed until a new router release. On `426 UpgradeRequired` or `403 FreeTierError` it now reads the current version from OpenCode's own release feed, through the same proxy as the request, and retries once with it and a new session. An IP abuse block is returned as it is, and a retry that does not help stops further ones for 30 seconds.
+- **A Free WARP slot is usable again right after its mint worker dies (`bunFetch.js`).** The process ID in the lock file was never read, so the slot stayed locked for up to 150 seconds. An expired lock now stops only the mint worker it belongs to, never the router or an unrelated process with the same ID.
+
 # v1.1.111 (2026-12-25)
 
 ## Fixes
