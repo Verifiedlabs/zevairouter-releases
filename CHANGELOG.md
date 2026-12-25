@@ -1,5 +1,11 @@
 # Unreleased
 
+# v1.1.109 (2026-12-25)
+
+## Fixes
+- **Startup work no longer waits for a page to be opened (`bootstrap.js`, `layout.js`, `overlay.js`, `tailscale-check/route.js`).** The saved outbound proxy, console log capture, and model catalog sync were started by the root layout, which Next.js evaluates only when it renders a page on request. After a restart, API requests therefore bypassed the outbound proxy, Console Log missed every earlier line, and the saved model catalog was neither applied nor refreshed until someone opened a page such as Console Log or a provider's details. All three now start with the server, and the sync, which runs 60 seconds later and then daily, no longer keeps the full models.dev download in memory. The Tailscale check also finds the saved sudo password right after a restart instead of reporting that there is none.
+- **The model catalog has room to grow (`modelCatalog.js`, `overlay.js`, `sync.js`).** The models.dev catalog is 7.1 MiB and gains about 2 MiB a quarter, so it would have passed the 8 MiB download limit within weeks. From then on the daily sync would have failed without a message, and model details would have stayed at the last saved version. The limit is now 32 MiB, and a failed scheduled sync is written to Console Log with the reason.
+
 # v1.1.108 (2026-12-22)
 
 ## Features
