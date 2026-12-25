@@ -1,5 +1,10 @@
 # Unreleased
 
+# v1.1.110 (2026-12-25)
+
+## Changes
+- **The router needs about 40% less memory (`next.config.mjs`, `routerRuntime.js`).** Pages and API routes load on their first request instead of all at startup, and the CLI starts the server with `--max-semi-space-size=8 --optimize-for-size`. On an isolated macOS copy, idle memory went from about 145 MB to 90 MB and the peak under load from about 365 MB to 220 MB. In exchange, the first request after a start is 0.1 to 0.2 seconds slower and maximum throughput is roughly a third lower. Docker gets the first change only, because its image starts `server.js` without the CLI. Files replaced under a running server now break any route it has not served yet, so restart right after an in-place build.
+
 # v1.1.109 (2026-12-25)
 
 ## Fixes
