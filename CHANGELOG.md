@@ -1,5 +1,11 @@
 # Unreleased
 
+# v1.1.111 (2026-12-25)
+
+## Fixes
+- **Turning off "Require login" or "Require API key" takes effect for requests from the same machine (`dashboardGuard.js`, `settingsRepo.js`).** Next.js adds `x-forwarded-for` and `x-forwarded-host` to every request before the guard runs, and since v1.1.87 the guard took them for a tunnel's. No request counted as local: `/v1` answered 401 without a key, and the dashboard redirected to a login page that never finished loading. The guard now recognises the values Next.js writes, and still refuses Cloudflare, Tailscale, and proxy headers. `/v1` opens without a key only after you turn "Require API key" off or set `REQUIRE_API_KEY=false`, which `.env.example` no longer does. Installs that never touched the setting keep asking for a key, and the Endpoint page now shows that instead of "Keyless local". A reverse proxy on the same machine must send `X-Forwarded-For`: without it, its visitors cannot be told apart from local clients.
+- **With login turned off, visitors from other machines get the login form (`auth/status/route.js`).** Turning login off only covers requests from the same machine, but the status that the login page reads told everyone that no login was needed. The page sent tunnel, proxy, and LAN visitors on to the dashboard, the guard sent them back, and they stayed on "Loading...". The status now answers for whoever asks, so they can sign in.
+
 # v1.1.110 (2026-12-25)
 
 ## Changes
