@@ -1,5 +1,10 @@
 # Unreleased
 
+# v1.1.116 (2026-12-28)
+
+## Changes
+- **Expanded the Free WARP pool from 4 to 10 slots (`utils/freeWarpPool.js`, `utils/bunFetch.js`).** Local Free WARP now runs 10 concurrent slots (`40190–40199`) with up to 5 slots rotating at once, staggered background startup, and built-in fallback profiles spread across all slots.
+
 # v1.1.115 (2026-12-27)
 
 ## Features
